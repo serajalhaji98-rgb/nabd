@@ -34,7 +34,7 @@ h1{text-shadow:0 0 24px rgba(163,230,53,.45)}
 <div class="max-w-5xl mx-auto p-4">
 <header class="mb-4"><div class="flex items-end gap-3"><h1 class="text-6xl font-black italic">نبض</h1><span class="text-slate-400 pb-2 font-bold">ارفع. كُل. تقدّم.</span></div>
 <nav id="nav" class="flex flex-wrap gap-2 mt-3"></nav></header>
-<main id="app"></main>
+<div id="me" class="g mb-3 text-sm"></div><input type="file" id="rf" accept=".json" hidden><main id="app"></main>
 <dialog id="dlg" class="g !bg-[#111827] text-slate-200 max-w-md w-[92%]"></dialog>
 </div>
 <script>
@@ -178,6 +178,7 @@ const save=(k,v)=>{try{localStorage.setItem('nabd_'+k,JSON.stringify(v))}catch(e
 const today=new Date().toLocaleDateString('en-CA');
 let added=load('ex',[]),mine=load('rt',[]),log=load('log_'+today,[]),prof=load('prof',{sex:'m',age:25,height:173,weight:72,act:1.55,goal:'keep'});
 if(![1.2,1.375,1.55,1.725,1.9].includes(+prof.act))prof.act=1.55;
+let actrt=load('active','');
 let tab='a',muscle='الصدر',back=false,admin=false,fc='',fm='',q='',draft={name:'',items:[]};
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -217,7 +218,7 @@ l:()=>`<div class="grid sm:grid-cols-3 gap-2 mb-3"><select class="in" id="fc"><o
 <button class="o mb-3 ${admin?'on':''}" data-act="admin">وضع المشرف</button>
 ${admin?`<div class="g mb-3 grid sm:grid-cols-2 gap-2"><input class="in" id="n" placeholder="اسم التمرين"><select class="in" id="c">${opts(C)}</select><select class="in" id="mm">${opts(M)}</select><textarea class="in" id="h" placeholder="طريقة الأداء"></textarea><button class="b" data-act="addex">حفظ التمرين</button><span id="msg" class="text-red-400"></span></div>`:''}
 <div id="list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">${list()}</div>`,
-r:()=>`<h2>الجداول</h2><div class="grid md:grid-cols-3 gap-3 mb-6">${INITIAL_ROUTINES.concat(mine).map((r,i)=>`<div class="g"><b>${esc(r.name)}</b><ul class="my-2 text-sm">${r.items.map(x=>`<li><button class="underline decoration-slate-600 py-1" data-ex="${esc(x[0])}">${esc(x[0])}</button> <bdi>${esc(x[1])} × ${esc(x[2])}</bdi></li>`).join('')}</ul><button class="o" data-clone="${i}">استنساخ وتعديل</button>${i>=INITIAL_ROUTINES.length?` <button class="o" data-delr="${i-INITIAL_ROUTINES.length}">حذف</button>`:''}</div>`).join('')}</div>
+r:()=>`<h2>الجداول</h2><div class="grid md:grid-cols-3 gap-3 mb-6">${INITIAL_ROUTINES.concat(mine).map((r,i)=>`<div class="g"><b>${esc(r.name)}</b><ul class="my-2 text-sm">${r.items.map(x=>`<li><button class="underline decoration-slate-600 py-1" data-ex="${esc(x[0])}">${esc(x[0])}</button> <bdi>${esc(x[1])} × ${esc(x[2])}</bdi></li>`).join('')}</ul><button class="o ${r.name===actrt?'on':''}" data-mine="${i}">${r.name===actrt?'جدولي الحالي ✓':'اجعله جدولي'}</button> <button class="o" data-clone="${i}">استنساخ وتعديل</button>${i>=INITIAL_ROUTINES.length?` <button class="o" data-delr="${i-INITIAL_ROUTINES.length}">حذف</button>`:''}</div>`).join('')}</div>
 <div class="g" id="builder"><h2>منشئ الجداول</h2><input class="in mb-2" id="rn" placeholder="اسم الجدول" value="${esc(draft.name)}">
 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><select class="in col-span-2 sm:col-span-1" id="se">${opts(ex().map(e=>e.name))}</select><input class="in" id="s" type="number" min="1" value="3" aria-label="الجولات"><input class="in" id="rp" value="10" aria-label="التكرارات"><button class="o" data-act="additem">أضف التمرين</button></div>
 <p class="text-xs text-slate-400 mt-1">الخانتان: الجولات ثم التكرارات</p>
@@ -252,7 +253,7 @@ function res(){
 }
 function render(){
  $('#nav').innerHTML=[['a','التشريح العضلي'],['l','مكتبة التمارين'],['h','تمارين منزلية'],['r','الجداول'],['n','التغذية']].map(([k,t])=>`<button class="o ${k===tab?'on':''}" data-tab="${k}">${t}</button>`).join('');
- app.innerHTML=views[tab]();
+ app.innerHTML=views[tab]();meBar();
 }
 function pick(m){if(m===muscle)return;muscle=m;document.querySelectorAll('[data-mu]').forEach(e=>e.classList.toggle('on',e.dataset.mu===m));$('#side').innerHTML=side();}
 app.addEventListener('mouseover',e=>{const m=e.target.dataset?.mu;if(m)pick(m)});
@@ -270,6 +271,9 @@ document.addEventListener('click',e=>{
  else if(d.act==='saver'){if(!draft.name.trim()||!draft.items.length){$('#rn').placeholder='اكتب اسم الجدول وأضف تمرينًا';$('#rn').focus();return}mine.push(draft);save('rt',mine);draft={name:'',items:[]}}
  else if(d.clone){const r=INITIAL_ROUTINES.concat(mine)[d.clone];draft={name:r.name+' (نسخة)',items:r.items.map(x=>[...x])};render();return $('#builder').scrollIntoView()}
  else if(d.delr){mine.splice(d.delr,1);save('rt',mine)}
+ else if(d.mine){actrt=INITIAL_ROUTINES.concat(mine)[d.mine].name;save('active',actrt)}
+ else if(d.act==='bk'){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nabd_'))o[k]=localStorage.getItem(k)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='nabd-backup.json';a.click();return}
+ else if(d.act==='rs'){$('#rf').click();return}
  else if(d.deli)draft.items.splice(d.deli,1);
  else if(d.act==='meal'){const g=+$('#gr').value;if(!(g>0))return;log.push([$('#fd').value,g]);save('log_'+today,log)}
  else if(d.delm){log.splice(d.delm,1);save('log_'+today,log)}
@@ -285,8 +289,12 @@ app.addEventListener('input',e=>{const t=e.target;
  if(t.id==='fc'){fc=t.value;$('#list').innerHTML=list()}
  if(t.id==='fm'){fm=t.value;$('#list').innerHTML=list()}
  if(t.id==='rn')draft.name=t.value;
- if(t.dataset.p){const k=t.dataset.p;prof[k]=k==='sex'||k==='goal'?t.value:+t.value;save('prof',prof);$('#res').innerHTML=res()}
+ if(t.dataset.p){const k=t.dataset.p;prof[k]=k==='sex'||k==='goal'?t.value:+t.value;save('prof',prof);$('#res').innerHTML=res();meBar()}
 });
+const GN={bulk:'تضخيم',cut:'تنشيف',keep:'ثبات'};
+function meBar(){const ok=prof.age>=18&&prof.height>100&&prof.weight>30,r=ok?calculateNutritionTargets(prof):null;
+ $('#me').innerHTML=`<b class="text-[#A3E635]">هدفي:</b> ${GN[prof.goal]}${r?` | ${Math.round(r.target)} سعرة، بروتين ${Math.round(r.pro)} جم`:''} &nbsp; <b class="text-[#A3E635]">جدولي:</b> ${esc(actrt||'لم تختر بعد')} <span class="block mt-2"><button class="o" data-act="bk">نسخة احتياطية</button> <button class="o" data-act="rs">استعادة</button> <span class="text-slate-400">بياناتك تُحفظ في هذا المتصفح، والنسخة الاحتياطية لنقلها لجهاز آخر.</span></span>`}
+$('#rf').addEventListener('change',e=>{const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);Object.keys(o).filter(k=>k.startsWith('nabd_')).forEach(k=>localStorage.setItem(k,o[k]));location.reload()}catch(x){alert('ملف غير صالح')}};if(e.target.files[0])r.readAsText(e.target.files[0])});
 render();
 </script>
 </body>
